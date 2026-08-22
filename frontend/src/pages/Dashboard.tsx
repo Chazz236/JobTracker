@@ -28,8 +28,8 @@ const Dashboard = ({ jobs, onEdit, onDelete }: DashboardProps) => {
         ? 100
         : 0
       : ((appliedThisWeek - averageApplicationsPerWeek) /
-          averageApplicationsPerWeek) *
-        100;
+        averageApplicationsPerWeek) *
+      100;
 
   const jobsToWatch = [...jobs]
     .filter((job) => job.status !== 'ACCEPTED' && job.status !== 'REJECTED')
@@ -65,7 +65,7 @@ const Dashboard = ({ jobs, onEdit, onDelete }: DashboardProps) => {
           <h3 className="text-2xl font-bold text-slate-600 mt-1">
             {isSummaryLoading ? '...' : (summary?.appliedThisWeek ?? 0)}
           </h3>
-          {!isSummaryLoading && summary?.daysSinceLastApplication != null && (
+          {!isSummaryLoading && summary?.averageApplicationsPerWeek != null && (
             <p
               className={`mt-2 flex items-center gap-1 text-sm ${weeklyAverageChange >= 0 ? 'text-green-600' : 'text-red-600'}`}
             >
