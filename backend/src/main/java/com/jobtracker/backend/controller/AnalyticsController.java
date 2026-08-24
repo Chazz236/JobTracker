@@ -1,5 +1,6 @@
 package com.jobtracker.backend.controller;
 
+import com.jobtracker.backend.dto.AnalyticsDetailResponseDTO;
 import com.jobtracker.backend.dto.AnalyticsSummaryResponseDTO;
 import com.jobtracker.backend.service.AnalyticsService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -29,5 +30,12 @@ public class AnalyticsController {
     @GetMapping("/summary")
     public ResponseEntity<AnalyticsSummaryResponseDTO> getAnalyticsSummary() {
         return ResponseEntity.ok(analyticsService.getAnalyticsSummary());
+    }
+
+    @Operation(summary = "Get analytics detail", description = "Returns key analytics detail")
+    @ApiResponse(responseCode = "200", description = "Successfully retrieved analytics detail")
+    @GetMapping("/detail")
+    public ResponseEntity<AnalyticsDetailResponseDTO> getAnalyticsDetail() {
+        return ResponseEntity.ok(analyticsService.getAnalyticsDetail());
     }
 }

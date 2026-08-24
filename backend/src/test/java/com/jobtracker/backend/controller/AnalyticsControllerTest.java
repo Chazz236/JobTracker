@@ -1,5 +1,6 @@
 package com.jobtracker.backend.controller;
 
+import com.jobtracker.backend.dto.AnalyticsDetailResponseDTO;
 import com.jobtracker.backend.dto.AnalyticsSummaryResponseDTO;
 import com.jobtracker.backend.model.JobStatus;
 import com.jobtracker.backend.service.AnalyticsService;
@@ -12,6 +13,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 
 import static org.hamcrest.Matchers.nullValue;
@@ -63,8 +66,8 @@ public class AnalyticsControllerTest {
         }
 
         @Test
-        @DisplayName("GET /api/analytics/summary - Should return zero values when no applications exist")
-        void shouldReturnEmptyDashboardAnalytics() throws Exception {
+        @DisplayName("GET /api/analytics/summary - Should return empty values when no applications exist")
+        void shouldReturnEmptyAnalyticsSummary() throws Exception {
             AnalyticsSummaryResponseDTO analytics = new AnalyticsSummaryResponseDTO(
                     0L,
                     Map.of(),
@@ -83,6 +86,85 @@ public class AnalyticsControllerTest {
                     .andExpect(jsonPath("$.averageApplicationsPerWeek").value(0.0))
                     .andExpect(jsonPath("$.daysSinceLastApplication").value(nullValue()));
             verify(analyticsService).getAnalyticsSummary();
+        }
+    }
+
+    @Nested
+    @DisplayName("Get Analytics Detail API")
+    class GetAnalyticsDetailTests {
+        @Test
+        @DisplayName("GET /api/analytics/detail - Should return analytics detail")
+        void shouldReturnAnalyticsDetail() throws Exception {
+            Map<String, Map<JobStatus, Long>> companyCounts = Map.of(
+                    "Google", Map.of(
+                            JobStatus.APPLIED, 10L,
+                            JobStatus.REJECTED, 2L
+                    ),
+                    "Apple", Map.of(
+                            JobStatus.APPLIED, 3L
+                    )
+            );
+            Map<String, Map<JobStatus, Long>> locationCounts = Map.of(
+                    "Toronto", Map.of(
+                            JobStatus.APPLIED, 5L,
+                            JobStatus.REJECTED, 2L
+                    ),
+                    "Brampton", Map.of(
+                            JobStatus.APPLIED, 2L
+                    )
+            );
+            List<AnalyticsDetailResponseDTO.DateCount> dateCounts = List.of(
+                    new AnalyticsDetailResponseDTO.DateCount(
+                            LocalDate.of(2026, 4, 1),
+                            5L
+                    ),
+                    new AnalyticsDetailResponseDTO.DateCount(
+                            LocalDate.of(2026, 5, 2),
+                            2L
+                    )
+            );
+
+            AnalyticsDetailResponseDTO analytics = new AnalyticsDetailResponseDTO(
+                    companyCounts,
+                    locationCounts,
+                    dateCounts
+            );
+
+            when(analyticsService.getAnalyticsDetail()).thenReturn(analytics);
+
+            mockMvc.perform(get("/api/analytics/detail")
+                            .contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.applicationsByCompany.Google.APPLIED").value(10))
+                    .andExpect(jsonPath("$.applicationsByCompany.Google.REJECTED").value(2))
+                    .andExpect(jsonPath("$.applicationsByCompany.Apple.APPLIED").value(3))
+                    .andExpect(jsonPath("$.applicationsByLocation.Toronto.APPLIED").value(5))
+                    .andExpect(jsonPath("$.applicationsByLocation.Toronto.REJECTED").value(2))
+                    .andExpect(jsonPath("$.applicationsByLocation.Brampton.APPLIED").value(2))
+                    .andExpect(jsonPath("$.applicationsOverTime[0].date").value("2026-04-01"))
+                    .andExpect(jsonPath("$.applicationsOverTime[0].count").value(5))
+                    .andExpect(jsonPath("$.applicationsOverTime[1].date").value("2026-05-02"))
+                    .andExpect(jsonPath("$.applicationsOverTime[1].count").value(2));
+            verify(analyticsService).getAnalyticsDetail();
+        }
+
+        @Test
+        @DisplayName("GET /api/analytics/detail - Should return empty values when no applications exist")
+        void shouldReturnEmptyAnalyticsDetail() throws Exception {
+            AnalyticsDetailResponseDTO analytics = new AnalyticsDetailResponseDTO(
+                    Map.of(),
+                    Map.of(),
+                    List.of()
+            );
+
+            when(analyticsService.getAnalyticsDetail()).thenReturn(analytics);
+
+            mockMvc.perform(get("/api/analytics/detail"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.applicationsByCompany").isEmpty())
+                    .andExpect(jsonPath("$.applicationsByLocation").isEmpty())
+                    .andExpect(jsonPath("$.applicationsOverTime").isEmpty());
+            verify(analyticsService).getAnalyticsDetail();
         }
     }
 }

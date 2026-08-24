@@ -30,7 +30,7 @@ export const useJobs = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['jobs'] });
       queryClient.invalidateQueries({ queryKey: ['companies'] });
-      queryClient.invalidateQueries({ queryKey: ['analytics', 'summary'] });
+      queryClient.invalidateQueries({ queryKey: ['analytics'] });
     },
     onError: (e) => {
       console.error("Can't save job:", e);
@@ -41,7 +41,7 @@ export const useJobs = () => {
     mutationFn: (id: number) => deleteJob(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['jobs'] });
-      queryClient.invalidateQueries({ queryKey: ['analytics', 'summary'] });
+      queryClient.invalidateQueries({ queryKey: ['analytics'] });
     },
     onError: (e) => {
       console.error("Can't delete job:", e);

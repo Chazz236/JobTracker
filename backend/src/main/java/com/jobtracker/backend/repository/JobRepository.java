@@ -30,4 +30,13 @@ public interface JobRepository extends JpaRepository<Job, Long> {
 
     @Query("SELECT MAX(j.appliedDate) FROM Job j")
     Optional<LocalDate> findMostRecentApplication();
+
+    @Query("SELECT c.name AS companyName, j.status AS status, COUNT(j) AS count FROM Job j JOIN j.company c GROUP BY c.name, j.status ORDER BY c.name, j.status")
+    List<CompanyStatusCount> countApplicationsByCompanyAndStatus();
+
+    @Query("SELECT j.location AS location, j.status AS status, COUNT(j) AS count FROM Job j GROUP BY j.location, j.status ORDER BY j.location, j.status")
+    List<LocationStatusCount> countApplicationsByLocationAndStatus();
+
+    @Query("SELECT j.appliedDate AS date, COUNT(j) AS count FROM Job j GROUP BY j.appliedDate ORDER BY j.appliedDate")
+    List<ApplicationDateCount> countApplicationsByDate();
 }
