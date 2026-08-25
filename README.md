@@ -28,17 +28,11 @@ The goal was to go past basic CRUD and get hands-on with the things that separat
 
 ## Screenshots
 
-<!--
-Add screenshots below. Example:
-
 ![Dashboard](docs/screenshots/dashboard.png)
 
 ![Analytics](docs/screenshots/analytics.png)
 
 ![Applications](docs/screenshots/applications.png)
--->
-
-_Screenshots coming soon._
 
 ---
 
