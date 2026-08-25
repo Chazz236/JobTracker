@@ -57,7 +57,7 @@ export const LocationChart = ({
 
       return totalB - totalA;
     })
-    .slice(0, 10);
+    .slice(0, 5);
 
   return (
     <div className="rounded-xl border bg-card text-card-foreground shadow-sm p-6">
@@ -93,6 +93,7 @@ export const LocationChart = ({
               tickLine={false}
               axisLine={false}
               width={150}
+              interval={0}
             />
             <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
             <ChartLegend content={<ChartLegendContent />} />
