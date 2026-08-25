@@ -14,17 +14,31 @@
 
 **A containerized full-stack app for tracking job applications, built as a hands-on way to learn current production patterns end to end.**
 
-> **Status:** Actively in development. The backend REST API for jobs and companies is functional and tested, and the frontend supports adding, editing, deleting, sorting, searching, and filtering applications. Analytics and UI styling are still being built.
+</div>
 
 ---
-
-</div>
 
 ## Why I Built This
 
 I needed a real tool to keep my own job search organized, and I wanted a project where I could learn the patterns I kept seeing in job postings rather than just reading about them. So I built Job Tracker as both: a practical application I actually use, and a sandbox for working through the full lifecycle of a modern web app.
 
 The goal was to go past basic CRUD and get hands-on with the things that separate a tutorial project from production code: clean separation between API contracts and database entities, efficient relational queries, centralized error handling, server-side data caching, and containerization that lets the whole stack run with a single command.
+
+---
+
+## Screenshots
+
+<!--
+Add screenshots below. Example:
+
+![Dashboard](docs/screenshots/dashboard.png)
+
+![Analytics](docs/screenshots/analytics.png)
+
+![Applications](docs/screenshots/applications.png)
+-->
+
+_Screenshots coming soon._
 
 ---
 
@@ -35,7 +49,7 @@ The goal was to go past basic CRUD and get hands-on with the things that separat
 | **Backend** | Java 21, Spring Boot, Spring Data JPA, Bean Validation, Lombok |
 | **API Design** | REST, Request/Response DTOs (Java records), centralized exception handling, OpenAPI/Swagger documentation |
 | **Database** | PostgreSQL, relational modeling, `JOIN FETCH` to avoid N+1 queries, JPQL aggregation with interface projections |
-| **Frontend** | React 19, TypeScript, Vite, TanStack Query (server-state caching & mutations), React Router, shadcn/ui |
+| **Frontend** | React 19, TypeScript, Vite, TanStack Query (server-state caching & mutations), React Router, shadcn/ui, Recharts |
 | **DevOps** | Docker multi-stage builds, Docker Compose orchestration across database, API, and UI |
 
 ---
@@ -45,21 +59,22 @@ The goal was to go past basic CRUD and get hands-on with the things that separat
 ```mermaid
 graph LR
     subgraph Frontend [React + TypeScript]
-        UI[Components<br/>shadcn/ui] --> TQ[TanStack Query<br/>cache & mutations]
+        UI[Components<br/>shadcn/ui + Recharts] --> TQ[TanStack Query<br/>cache & mutations]
         TQ --> Axios[Axios Service Layer]
     end
 
     subgraph Backend [Spring Boot]
         Ctrl[Controllers<br/>+ Swagger] --> Svc[Services]
         Svc --> Repo[JPA Repositories]
-        DTO[Request/Response DTOs] -.maps to.- Ctrl
+        Repo --> Model[JPA Entities<br/>Job, Company]
+        Svc -.maps entities to.-> DTO[Request/Response DTOs]
         GEH[Global Exception Handler] -.advises.- Ctrl
     end
 
     DB[(PostgreSQL)]
 
-    Axios -->|REST /api| Ctrl
-    Repo --> DB
+    Axios <-->|REST /api| Ctrl
+    Model --> DB
 
     style Frontend fill:#f5f5f5,stroke:#333,stroke-dasharray: 5 5
     style Backend fill:#f5f5f5,stroke:#333,stroke-dasharray: 5 5
@@ -86,6 +101,13 @@ The backend follows a layered structure (controller → service → repository) 
 - Sortable columns, global search, and status filtering (client-side)
 - Built on shadcn/ui with a sidebar layout and routed pages
 
+### Analytics
+- **Summary metrics** — total applications, applications this week, weekly average, and days since the last application, computed server-side with JPQL aggregation
+- **Status breakdown** — a donut chart of applications by status with the total shown in the center
+- **Applications over time** — a trend chart of application activity by date
+- **Company and location breakdowns** — applications grouped by company and by location, each split by status
+- Served through dedicated summary and detail endpoints, with the frontend composing both
+
 ### REST API
 - Documented and testable through Swagger UI
 - Consistent error responses via a global exception handler (validation errors returned per-field)
@@ -98,7 +120,8 @@ A few implementation details I put deliberate thought into:
 
 - **Avoiding N+1 queries:** job lookups use `JOIN FETCH` to load the related company in a single query, paired with `open-in-view: false` so lazy loading can't silently fire extra queries during view rendering.
 - **DTO boundary:** entities are never serialized directly. Java `record` DTOs define the API contract, with Bean Validation on the request side and Swagger schema annotations for documentation.
-- **Server-state caching:** the frontend uses TanStack Query for fetching and mutations, with cache invalidation on save to keep job and company data consistent after writes.
+- **Aggregation with projections:** analytics are computed in the database using JPQL `GROUP BY` queries mapped onto interface projections, then assembled into response DTOs rather than pulled into memory and counted.
+- **Server-state caching:** the frontend uses TanStack Query for fetching and mutations, with cache invalidation on save to keep job, company, and analytics data consistent after writes.
 - **Containerized stack:** a multi-stage backend Dockerfile keeps the runtime image small, and Docker Compose brings up the database, API, and UI together.
 
 ---
@@ -151,40 +174,24 @@ JobTracker/
 └── frontend/                    # React + TypeScript (Vite)
     ├── Dockerfile
     └── src/
-        ├── pages/               # Dashboard, Analytics
+        ├── pages/               # Dashboard, Analytics, Applications
         ├── components/
         │   ├── jobs/            # Table, form, dialog, columns
+        │   ├── analytics/       # Stat cards + charts
         │   ├── layout/          # Sidebar + routed layout
         │   └── ui/              # shadcn/ui components
+        ├── hooks/               # Data-fetching and UI hooks (jobs, companies, analytics)
         ├── services/            # Axios API layer (jobs, companies, analytics)
         └── types/               # Shared TypeScript interfaces
 ```
 
 ---
 
-## What I Learned
+## Testing
 
-### Backend & API Design
-- Structuring a Spring Boot app into clean controller / service / repository layers
-- Using DTOs as records to decouple the API contract from JPA entities
-- Centralizing error handling with `@RestControllerAdvice` for consistent responses
-- Writing efficient JPQL with `JOIN FETCH` to control the queries Hibernate actually runs
+The backend is covered by a JUnit 5 test suite across the repository, service, and controller layers (jobs, companies, and analytics), run with:
 
-### Frontend & State
-- Managing server state with TanStack Query instead of manual `useEffect` fetching
-- Using cache invalidation to keep relational data (jobs and their companies) in sync after mutations
-- Building a typed service layer so the frontend types mirror the backend DTOs
-- Composing a routed, component-driven UI with shadcn/ui
-
-### Infrastructure
-- Writing multi-stage Dockerfiles to keep runtime images small
-- Orchestrating a three-service stack with Docker Compose so the whole app runs from one command
-
----
-
-## Roadmap
-
-- [ ] Build the analytics dashboard (summary cards + a dedicated analytics page)
-- [ ] Move data fetching out of `App.tsx` into dedicated hooks
-- [ ] Style and polish the UI, then add screenshots
-- [ ] Deploy a live demo with seeded data
+```bash
+cd backend
+./mvnw test
+```
