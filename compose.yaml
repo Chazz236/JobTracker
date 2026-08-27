@@ -10,6 +10,12 @@ services:
       - 5432:5432
     volumes:
       - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jobtracker -d jobtracker"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     
   backend:
     build: ./backend
@@ -21,7 +27,8 @@ services:
       SPRING_DATASOURCE_USERNAME: jobtracker
       SPRING_DATASOURCE_PASSWORD: jobtracker_hush
     depends_on:
-      - db
+      db:
+        condition: service_healthy
 
   frontend:
     build: ./frontend
@@ -29,9 +36,7 @@ services:
     ports:
       - 5173:5173
     stdin_open: true
-    tty: true
-    depends_on:
-      - backend    
+    tty: true  
 
 volumes:
   postgres-data:
