@@ -9,9 +9,12 @@ spring:
     username: ${SPRING_DATASOURCE_USERNAME:jobtracker}
     password: ${SPRING_DATASOURCE_PASSWORD:jobtracker_hush}
     driver-class-name: org.postgresql.Driver
+  sql:
+    init:
+      mode: always
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     show-sql: true
     open-in-view: false
     properties:
