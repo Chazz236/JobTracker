@@ -24,7 +24,7 @@ public class JobService {
     private final CompanyService companyService;
 
     public List<JobResponseDTO> getAllJobs() {
-        return jobRepository.findAllWithCompany(Sort.by(Sort.Direction.DESC, "id"))
+        return jobRepository.findAllWithCompany(Sort.by(Sort.Order.desc("appliedDate"), Sort.Order.desc("id")))
                 .stream()
                 .map(JobResponseDTO::fromEntity)
                 .toList();
