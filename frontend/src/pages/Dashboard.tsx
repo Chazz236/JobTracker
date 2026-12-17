@@ -30,11 +30,21 @@ const Dashboard = ({ jobs, onEdit, onDelete }: DashboardProps) => {
         ? 100
         : 0
       : ((appliedThisWeek - averageApplicationsPerWeek) /
-          averageApplicationsPerWeek) *
-        100;
+        averageApplicationsPerWeek) *
+      100;
 
   const jobsToWatch = [...jobs]
-    .filter((job) => job.status !== 'ACCEPTED' && job.status !== 'REJECTED')
+    .filter((job) => {
+      if (job.status === 'ACCEPTED' || job.status === 'REJECTED') {
+        return false;
+      }
+      if (job.status === 'OFFERED') {
+        const appliedDate = new Date(job.appliedDate);
+        const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
+        return appliedDate >= fourteenDaysAgo;
+      }
+      return true;
+    })
     .sort((a, b) => {
       const statusDifference =
         statusPriority[a.status] - statusPriority[b.status];
@@ -63,9 +73,8 @@ const Dashboard = ({ jobs, onEdit, onDelete }: DashboardProps) => {
           description={
             !isSummaryLoading && summary?.averageApplicationsPerWeek != null ? (
               <span
-                className={`flex items-center gap-1 ${
-                  weeklyAverageChange >= 0 ? 'text-green-600' : 'text-red-600'
-                }`}
+                className={`flex items-center gap-1 ${weeklyAverageChange >= 0 ? 'text-green-600' : 'text-red-600'
+                  }`}
               >
                 {weeklyAverageChange >= 0 ? (
                   <TrendingUp className="h-4 w-4" />
