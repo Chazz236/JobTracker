@@ -12,7 +12,7 @@
 [![TanStack Query](https://img.shields.io/badge/TanStack_Query-5-FF4154?style=flat&logo=react-query&logoColor=white)](https://tanstack.com/query)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat&logo=docker&logoColor=white)](https://www.docker.com/)
 
-**A containerized full-stack app for tracking job applications, built as a hands-on way to learn current production patterns end to end.**
+**A containerized full-stack app for tracking job applications and search metrics, built with Spring Boot, PostgreSQL, and React.**
 
 </div>
 
@@ -20,9 +20,9 @@
 
 ## Why I Built This
 
-I needed a real tool to keep my own job search organized, and I wanted a project where I could learn the patterns I kept seeing in job postings rather than just reading about them. So I built Job Tracker as both: a practical application I actually use, and a sandbox for working through the full lifecycle of a modern web app.
+I started by logging applications in a basic MySQL table, then decided to build a proper full-stack app with PostgreSQL, visual analytics, and company career links to organize my own job search—while using Spring Boot and a modern React stack to practice production patterns end to end.
 
-The goal was to go past basic CRUD and get hands-on with the things that separate a tutorial project from production code: clean separation between API contracts and database entities, efficient relational queries, centralized error handling, server-side data caching, and containerization that lets the whole stack run with a single command.
+Instead of stopping at basic CRUD, I wanted hands-on experience with clean API/entity boundaries, relational query efficiency, centralized error handling, server-state caching, and running the full stack locally with Docker Compose.
 
 ---
 
@@ -75,7 +75,7 @@ graph LR
     style DB fill:#4169E1,color:#fff
 ```
 
-The backend follows a layered structure (controller → service → repository) with DTOs forming the boundary between the API and the JPA entities, so the database schema is never exposed directly to clients. The frontend keeps server state in TanStack Query rather than local component state, which handles caching and keeps the UI in sync with the database after mutations.
+The backend follows a layered structure (`controller → service → repository`) using DTOs as a boundary between the REST API and JPA entities so database models are not exposed directly. On the frontend, TanStack Query manages server state, caching, and post-mutation cache invalidation.
 
 ---
 
@@ -83,79 +83,49 @@ The backend follows a layered structure (controller → service → repository) 
 
 ### Job Application Management
 - Full CRUD for job applications (create, read, update, delete)
-- Each job tracks title, company, location, applied date, and status
-- Application status modeled as a lifecycle: `APPLIED → INTERVIEWING → OFFERED → ACCEPTED / REJECTED`
+- Tracks role title, company, location, applied date, and status
+- Models status across a lifecycle: `APPLIED → INTERVIEWING → OFFERED → ACCEPTED / REJECTED`
 
 ### Company Tracking
-- Jobs link to companies in a many-to-one relationship
-- Companies store an optional career-page link, surfaced as a clickable link in the table
-- Get-or-create logic reuses existing companies instead of duplicating them
+- Links applications to companies in a many-to-one relationship
+- Stores an optional career-page URL per company, rendered as a link in the table
+- Uses get-or-create logic to reuse existing company records rather than duplicating them
 
 ### Data Table
-- Sortable columns, global search, and status filtering (client-side)
-- Built on shadcn/ui with a sidebar layout and routed pages
+- Sortable columns, global search, and client-side status filtering
+- Built with shadcn/ui inside a routed sidebar layout
 
 ### Analytics
-- **Summary metrics** — total applications, applications this week, weekly average, and days since the last application, computed server-side with JPQL aggregation
-- **Status breakdown** — a donut chart of applications by status with the total shown in the center
-- **Applications over time** — a trend chart of application activity by date
-- **Company and location breakdowns** — applications grouped by company and by location, each split by status
-- Served through dedicated summary and detail endpoints, with the frontend composing both
+- **Summary metrics:** Total applications, applications this week, weekly average, and days since the last application, computed server-side via JPQL aggregation
+- **Status breakdown:** Donut chart showing counts by status with total applications in the center
+- **Applications over time:** Trend chart tracking application volume by date
+- **Company and location breakdowns:** Grouped counts by company and location, segmented by status
+- Composed in the frontend from dedicated summary and detail API endpoints
 
 ### REST API
-- Documented and testable through Swagger UI
-- Consistent error responses via a global exception handler (validation errors returned per-field)
+- Interactive API docs available via Swagger UI
+- Centralized exception handling returning consistent error payloads, including per-field validation errors
 
 ---
 
 ## Tech Highlights
 
-A few implementation details I put deliberate thought into:
-
-- **Avoiding N+1 queries:** job lookups use `JOIN FETCH` to load the related company in a single query, paired with `open-in-view: false` so lazy loading can't silently fire extra queries during view rendering.
-- **DTO boundary:** entities are never serialized directly. Java `record` DTOs define the API contract, with Bean Validation on the request side and Swagger schema annotations for documentation.
-- **Aggregation with projections:** analytics are computed in the database using JPQL `GROUP BY` queries mapped onto interface projections, then assembled into response DTOs rather than pulled into memory and counted.
-- **Server-state caching:** the frontend uses TanStack Query for fetching and mutations, with cache invalidation on save to keep job, company, and analytics data consistent after writes.
-- **Containerized stack:** a multi-stage backend Dockerfile keeps the runtime image small, and Docker Compose brings up the database, API, and UI together.
-
----
-
-## Quick Start
-
-### Prerequisites
-- **Docker Desktop** running
-- Ports `5173`, `8080`, and `5432` available
-
-### Run the full stack
-
-```bash
-# Clone the repository
-git clone https://github.com/Chazz236/JobTracker.git
-cd JobTracker
-
-# Build and start the database, backend, and frontend
-docker compose up --build
-```
-
-### Access
-
-| Service | URL | Description |
-|---------|-----|-------------|
-| **Frontend** | http://localhost:5173 | React application |
-| **Backend API** | http://localhost:8080/api | REST endpoints |
-| **Swagger UI** | http://localhost:8080/swagger-ui/index.html | Interactive API docs |
-| **Database** | localhost:5432 | PostgreSQL |
+- **Avoiding N+1 Queries:** Job queries use `JOIN FETCH` to load associated `Company` records in one query, paired with `open-in-view: false` to prevent unexpected lazy-loading queries during serialization.
+- **DTO Boundary:** Request and response contracts use Java `record` DTOs with Bean Validation and OpenAPI schema annotations instead of exposing JPA entities directly.
+- **Database-Side Aggregation:** Analytics use JPQL `GROUP BY` queries with interface projections and assemble response DTOs rather than loading all rows into application memory.
+- **Server-State Caching:** TanStack Query handles fetching, caching, and query invalidation across job, company, and analytics views after mutations.
+- **Containerized Stack:** Multi-stage backend Dockerfile builds a lean runtime image, and `compose.yaml` orchestrates PostgreSQL, the Spring Boot API, and the React frontend together.
 
 ---
 
 ## Project Structure
 
-```
+```text
 JobTracker/
 ├── compose.yaml                 # Orchestrates db + backend + frontend
 │
 ├── backend/                     # Spring Boot REST API
-│   ├── Dockerfile               # Multi-stage Maven build → JRE runtime
+│   ├── Dockerfile               # Multi-stage Maven build -> JRE runtime
 │   └── src/main/java/com/jobtracker/backend/
 │       ├── controller/          # Job, Company, Analytics REST endpoints
 │       ├── service/             # Business logic
@@ -183,9 +153,37 @@ JobTracker/
 
 ## Testing
 
-The backend is covered by a JUnit 5 test suite across the repository, service, and controller layers (jobs, companies, and analytics), run with:
+The backend includes a JUnit 5 test suite covering repository, service, and controller layers across jobs, companies, and analytics:
 
 ```bash
 cd backend
 ./mvnw test
 ```
+
+---
+
+## Quick Start
+
+### Prerequisites
+- Docker Desktop running
+- Ports `5173`, `8080`, and `5432` available
+
+### Run the Full Stack
+
+```bash
+# 1. Clone the repository
+git clone https://github.com/Chazz236/JobTracker.git
+cd JobTracker
+
+# 2. Build and start the database, backend, and frontend
+docker compose up --build
+```
+
+### Access
+
+| Service | URL | Description |
+|---------|-----|-------------|
+| **Frontend** | http://localhost:5173 | React application |
+| **Backend API** | http://localhost:8080/api | REST endpoints |
+| **Swagger UI** | http://localhost:8080/swagger-ui/index.html | Interactive API docs |
+| **Database** | localhost:5432 | PostgreSQL |
